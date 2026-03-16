@@ -1,0 +1,482 @@
+{
+  "project_name": "freelance-invoice-api",
+  "description": "A REST API for freelancers to manage clients, track invoices, and collect payments via Stripe.",
+  "type": "api",
+  "stack": [
+    "fastapi",
+    "sqlalchemy",
+    "psycopg2-binary",
+    "python-jose",
+    "passlib",
+    "stripe"
+  ],
+  "entities": [
+    {
+      "name": "User",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "type": "str",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "password_hash",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "unique": false,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "Client",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "company",
+          "type": "str",
+          "unique": false,
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "unique": false,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "Invoice",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "client_id",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "due_date",
+          "type": "datetime",
+          "unique": false,
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "unique": false,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "InvoiceItem",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "invoice_id",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "type": "float",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "unit_price",
+          "type": "float",
+          "unique": false,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "invoice_id",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "stripe_session_id",
+          "type": "str",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "amount",
+          "type": "float",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "paid_at",
+          "type": "datetime",
+          "unique": false,
+          "nullable": true
+        }
+      ]
+    }
+  ],
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/auth/register",
+      "auth_required": false,
+      "description": "Register a new freelancer account"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "auth_required": false,
+      "description": "Authenticate and return a JWT access token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/me",
+      "auth_required": true,
+      "description": "Return the currently authenticated user's profile"
+    },
+    {
+      "method": "GET",
+      "path": "/clients",
+      "auth_required": true,
+      "description": "List all clients belonging to the authenticated user"
+    },
+    {
+      "method": "POST",
+      "path": "/clients",
+      "auth_required": true,
+      "description": "Create a new client for the authenticated user"
+    },
+    {
+      "method": "GET",
+      "path": "/clients/{id}",
+      "auth_required": true,
+      "description": "Get a single client by ID owned by the authenticated user"
+    },
+    {
+      "method": "PUT",
+      "path": "/clients/{id}",
+      "auth_required": true,
+      "description": "Update a client's details"
+    },
+    {
+      "method": "DELETE",
+      "path": "/clients/{id}",
+      "auth_required": true,
+      "description": "Delete a client by ID"
+    },
+    {
+      "method": "GET",
+      "path": "/invoices",
+      "auth_required": true,
+      "description": "List all invoices for the authenticated user with optional status filter"
+    },
+    {
+      "method": "POST",
+      "path": "/invoices",
+      "auth_required": true,
+      "description": "Create a new invoice with line items for a client"
+    },
+    {
+      "method": "GET",
+      "path": "/invoices/{id}",
+      "auth_required": true,
+      "description": "Get a single invoice with its line items and payment status"
+    },
+    {
+      "method": "PUT",
+      "path": "/invoices/{id}",
+      "auth_required": true,
+      "description": "Update invoice details or line items"
+    },
+    {
+      "method": "DELETE",
+      "path": "/invoices/{id}",
+      "auth_required": true,
+      "description": "Delete a draft invoice by ID"
+    },
+    {
+      "method": "POST",
+      "path": "/invoices/{id}/send",
+      "auth_required": true,
+      "description": "Mark invoice as sent and generate a Stripe payment link"
+    },
+    {
+      "method": "GET",
+      "path": "/payments",
+      "auth_required": true,
+      "description": "List all payments received by the authenticated user"
+    },
+    {
+      "method": "GET",
+      "path": "/payments/{id}",
+      "auth_required": true,
+      "description": "Get details of a single payment record"
+    },
+    {
+      "method": "POST",
+      "path": "/payments/webhook",
+      "auth_required": false,
+      "description": "Stripe webhook handler to record successful payments and update invoice status"
+    }
+  ],
+  "features": [
+    "jwt_auth",
+    "cors",
+    "stripe_webhooks"
+  ],
+  "deployment": "docker",
+  "files": [
+    {
+      "path": "app/main.py",
+      "purpose": "FastAPI application entry point: mounts all routers, configures CORS middleware, and initializes the database on startup",
+      "depends_on": [
+        "app/routers/auth.py",
+        "app/routers/clients.py",
+        "app/routers/invoices.py",
+        "app/routers/payments.py",
+        "app/database.py",
+        "app/config.py"
+      ],
+      "key_elements": [
+        "app = FastAPI()",
+        "app.add_middleware(CORSMiddleware)",
+        "app.include_router(auth_router)",
+        "app.include_router(clients_router)",
+        "app.include_router(invoices_router)",
+        "app.include_router(payments_router)",
+        "startup event to create tables"
+      ]
+    },
+    {
+      "path": "app/middleware/auth.py",
+      "purpose": "JWT authentication dependency providing get_current_user for protected routes",
+      "depends_on": [
+        "app/models.py",
+        "app/database.py",
+        "app/config.py"
+      ],
+      "key_elements": [
+        "get_current_user",
+        "decode_access_token",
+        "oauth2_scheme = OAuth2PasswordBearer(tokenUrl='/auth/login')"
+      ]
+    },
+    {
+      "path": "app/routers/auth.py",
+      "purpose": "Authentication endpoints for registration, login, and current user retrieval",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/services/auth_service.py",
+        "app/middleware/auth.py"
+      ],
+      "key_elements": [
+        "router = APIRouter(prefix='/auth', tags=['auth'])",
+        "register",
+        "login",
+        "me"
+      ]
+    },
+    {
+      "path": "app/routers/clients.py",
+      "purpose": "CRUD endpoints for managing clients scoped to the authenticated user",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/services/client_service.py",
+        "app/middleware/auth.py"
+      ],
+      "key_elements": [
+        "router = APIRouter(prefix='/clients', tags=['clients'])",
+        "list_clients",
+        "create_client",
+        "get_client",
+        "update_client",
+        "delete_client"
+      ]
+    },
+    {
+      "path": "app/routers/invoices.py",
+      "purpose": "CRUD endpoints for invoices and line items, plus send action to generate Stripe payment link",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/services/invoice_service.py",
+        "app/middleware/auth.py"
+      ],
+      "key_elements": [
+        "router = APIRouter(prefix='/invoices', tags=['invoices'])",
+        "list_invoices",
+        "create_invoice",
+        "get_invoice",
+        "update_invoice",
+        "delete_invoice",
+        "send_invoice"
+      ]
+    },
+    {
+      "path": "app/routers/payments.py",
+      "purpose": "Endpoints to list payment records and handle incoming Stripe webhook events",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/services/payment_service.py",
+        "app/middleware/auth.py"
+      ],
+      "key_elements": [
+        "router = APIRouter(prefix='/payments', tags=['payments'])",
+        "list_payments",
+        "get_payment",
+        "stripe_webhook"
+      ]
+    },
+    {
+      "path": "app/services/auth_service.py",
+      "purpose": "Business logic for password hashing, JWT creation, and user lookup during authentication",
+      "depends_on": [
+        "app/models.py",
+        "app/config.py"
+      ],
+      "key_elements": [
+        "hash_password",
+        "verify_password",
+        "create_access_token",
+        "authenticate_user",
+        "create_user"
+      ]
+    },
+    {
+      "path": "app/services/client_service.py",
+      "purpose": "Database operations for creating, reading, updating, and deleting clients with user ownership checks",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py"
+      ],
+      "key_elements": [
+        "get_clients_by_user",
+        "get_client_by_id",
+        "create_client",
+        "update_client",
+        "delete_client"
+      ]
+    },
+    {
+      "path": "app/services/invoice_service.py",
+      "purpose": "Business logic for invoice and line item management, total calculation, and Stripe Checkout session creation",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/config.py"
+      ],
+      "key_elements": [
+        "get_invoices_by_user",
+        "get_invoice_by_id",
+        "create_invoice_with_items",
+        "update_invoice",
+        "delete_invoice",
+        "calculate_total",
+        "create_stripe_checkout_session"
+      ]
+    },
+    {
+      "path": "app/services/payment_service.py",
+      "purpose": "Handles Stripe webhook signature verification, payment record creation, and invoice status updates on successful payment",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/config.py"
+      ],
+      "key_elements": [
+        "handle_stripe_webhook",
+        "record_payment",
+        "mark_invoice_paid",
+        "get_payments_by_user",
+        "get_payment_by_id"
+      ]
+    }
+  ]
+}
